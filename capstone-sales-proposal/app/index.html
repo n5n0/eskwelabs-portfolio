@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales Proposal Desk</title>
+<meta name="description" content="RPA-1330 Sales Proposal reporting app: pipeline dashboard, per-proposal reports, data-quality monitor and data loader on Supabase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--bg:light-dark(#f6f8fb,#07192c);--card:light-dark(#fff,#0f2d4c);--ink:light-dark(#0a2540,#eaf4ff);--mute:light-dark(#566b82,#9fb6cc);--line:light-dark(#dde5ee,#1d3f63);--bar:light-dark(#1f6fb2,#8fd3ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sea);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding-top:18px}
+.brand{font-weight:700;font-size:18px;letter-spacing:.2px}
+.brand span{color:var(--sky);font-weight:400}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{color:#cfe6fa;text-decoration:none;padding:12px 14px;border-radius:8px 8px 0 0;font-weight:600}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.status{margin-left:auto;font-size:13px;color:#9fc3e4}
+main.wrap{padding-top:28px;padding-bottom:60px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.08;margin:0 0 6px;font-weight:300}
+h2{font-size:20px;margin:34px 0 12px}
+h3{font-size:16px;margin:0 0 8px}
+.sub{color:var(--mute);margin:0 0 22px;max-width:70ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi b{display:block;font-size:28px;font-weight:600;line-height:1.1}
+.kpi small{color:var(--mute);font-size:13px}
+.kpi.hot b{color:var(--pink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;background:var(--bar);border-radius:3px}
+.bar i.alt{background:var(--pink)}
+.bar .track{background:light-dark(#edf2f7,#14365a);border-radius:3px}
+.bar span{font-variant-numeric:tabular-nums;white-space:nowrap}
+ul.hl{margin:0;padding-left:18px}ul.hl li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f0f6fc,#143a60)}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:light-dark(#e7f2fc,#16406a);white-space:nowrap}
+.tag.block{background:#ffd7e2;color:#8a0f33}.tag.warn{background:#fff0c2;color:#6b4d00}.tag.info{background:light-dark(#e7f2fc,#16406a)}
+.tag.ok{background:#d9f5e4;color:#0d5a2c}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px;min-height:44px;background:var(--sea);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.pink{background:var(--pink)}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select{font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--mute)}
+.drop.over{border-color:var(--pink);color:var(--ink)}
+.msg{padding:12px 14px;border-radius:8px;margin:12px 0;background:light-dark(#e7f2fc,#16406a)}
+.msg.err{background:#ffd7e2;color:#8a0f33}
+.msg.ok{background:#d9f5e4;color:#0d5a2c}
+.report{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px;max-width:900px}
+.report .head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;border-bottom:3px solid var(--sea);padding-bottom:14px;margin-bottom:18px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 18px;margin:12px 0}
+.facts div small{display:block;color:var(--mute);font-size:13px}
+.facts div b{font-size:18px;font-weight:600}
+.wf{display:grid;gap:6px;margin:8px 0}
+.muted{color:var(--mute);font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:600px){table{font-size:13px}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+@media print{header,.noprint{display:none!important}body{background:#fff;color:#000}.report{border:0;padding:0;max-width:none}main.wrap{padding:0}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand">Sales Proposal Desk <span>RPA-1330</span></div>
+    <nav id="nav">
+      <a href="#dashboard">Dashboard</a>
+      <a href="#proposals">Proposals</a>
+      <a href="#quality">Data quality</a>
+      <a href="#load">Load data</a>
+      <a href="#reports">Digests</a>
+    </nav>
+    <div class="status" id="status">Connecting…</div>
+  </div>
+</header>
+<main class="wrap">
+  <section id="v-dashboard" hidden></section>
+  <section id="v-proposals" hidden></section>
+  <section id="v-quality" hidden></section>
+  <section id="v-load" hidden>
+    <h1>Load proposals</h1>
+    <p class="sub">Export the proposals sheet as CSV or XLSX and drop it here. The file is checked against the 20 DQ rules first. Nothing is written until you commit with the loader key.</p>
+    <div class="drop noprint" id="drop">
+      <p><b>Drop a .csv or .xlsx file</b> or</p>
+      <input type="file" id="file" accept=".csv,.xlsx,.xls">
+    </div>
+    <div id="loadOut"></div>
+  </section>
+  <section id="v-reports" hidden></section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+// ---- configuration: Supabase project (publishable key is safe to ship in a browser) ----
+const SB_URL = "https://vxlsydkkwxhupbagiymh.supabase.co";
+const SB_KEY = "sb_publishable_XEdKeTTHuU1JAnTUFwMmbA_6MCD8Yko";
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sign = v => Number(v) < 0 ? "−₱" : "₱";
+const peso = v => v == null ? "–" : sign(v) + Math.abs(Number(v)).toLocaleString("en-PH", {maximumFractionDigits: 0});
+const peso2 = v => v == null ? "–" : sign(v) + Math.abs(Number(v)).toLocaleString("en-PH", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const pct = v => v == null ? "–" : (Number(v) * 100).toFixed(1) + "%";
+const num = v => v == null ? "–" : Number(v).toLocaleString("en-PH");
+const dt = v => v ? new Date(v).toLocaleString("en-PH", {dateStyle: "medium", timeStyle: "short"}) : "–";
+const day = v => v ? new Date(v + "T00:00:00").toLocaleDateString("en-PH", {dateStyle: "medium"}) : "–";
+const mon = v => v ? new Date(v + "T00:00:00").toLocaleDateString("en-PH", {month: "short", year: "numeric"}) : "–";
+
+async function rpc(fn, args = {}) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: {apikey: SB_KEY, "Content-Type": "application/json"},
+    body: JSON.stringify(args)
+  });
+  const body = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(body?.message || `${fn} failed (${r.status})`);
+  return body;
+}
+
+function bars(rows, label, value, fmt, alt) {
+  const max = Math.max(...rows.map(r => Number(r[value]) || 0), 1);
+  return `<div class="bars">${rows.map(r => `<div class="bar"><div>${esc(label(r))}</div>
+    <div class="track"><i class="${alt ? "alt" : ""}" style="width:${(Number(r[value]) || 0) / max * 100}%"></i></div>
+    <span>${esc(fmt(r[value]))}</span></div>`).join("")}</div>`;
+}
+
+const state = {proposals: null, selected: null, rows: null, fileName: null};
+
+// ---------------- Dashboard ----------------
+async function viewDashboard() {
+  const el = $("v-dashboard");
+  el.innerHTML = `<p class="muted">Loading dashboard…</p>`;
+  const d = await rpc("api_dashboard");
+  const t = d.totals || {};
+  el.innerHTML = `
+    <h1>${esc(peso(t.net_value))} proposed, ${esc(pct(t.discount_rate))} given away in discounts</h1>
+    <p class="sub">${esc(num(t.proposals))} proposals for ${esc(num(t.clients))} clients, ${esc(day(t.first_date))} to ${esc(day(t.last_date))}. Values are proposal (pipeline) values, not invoiced revenue.</p>
+    <div class="kpis">
+      <div class="kpi"><small>Net proposal value</small><b>${esc(peso(t.net_value))}</b><small>List ${esc(peso(t.list_value))}</small></div>
+      <div class="kpi hot"><small>Discount leakage</small><b>${esc(peso(t.discount))}</b><small>${esc(num(t.discounted_deals))} discounted proposals</small></div>
+      <div class="kpi"><small>Shadow value (in-kind)</small><b>${esc(peso(t.shadow_value))}</b><small>${esc(num(t.in_kind_deals))} in-kind proposals</small></div>
+      <div class="kpi"><small>Learner-hours</small><b>${esc(num(t.learner_hours))}</b><small>${esc(num(t.learners))} learners</small></div>
+      <div class="kpi"><small>Net price per learner-hour</small><b>${esc(peso2(t.price_per_learner_hour))}</b><small>${esc(num(t.mentors))} mentors needed</small></div>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card"><h3>What stands out</h3><ul class="hl">${(d.highlights || []).filter(Boolean).map(h => `<li>${esc(h)}</li>`).join("")}</ul></div>
+      <div class="card"><h3>Net value by month</h3>${bars(d.monthly || [], r => mon(r.proposal_month), "net_value_php", peso)}
+        <p class="muted" style="margin:10px 0 0">Discount by month</p>${bars(d.monthly || [], r => mon(r.proposal_month), "discount_php", peso, true)}</div>
+      <div class="card"><h3>Net value by client</h3>${bars(d.clients || [], r => r.client_name, "net_value_php", peso)}</div>
+      <div class="card"><h3>Offer mix (location / service level)</h3>${bars(d.offers || [], r => r.offer, "net_value_php", peso)}</div>
+    </div>
+    <h2>Topics</h2>
+    <div class="card scroll"><table class="stack"><thead><tr><th>Topic</th><th class="n">Proposals</th><th class="n">Net value</th><th class="n">Learner-hours</th><th class="n">Avg discount</th></tr></thead>
+      <tbody>${(d.topics || []).map(r => `<tr><td>${esc(r.topic)}</td><td class="n">${esc(num(r.proposals))}</td><td class="n">${esc(peso(r.net_value_php))}</td><td class="n">${esc(num(r.learner_hours))}</td><td class="n">${esc(pct(r.avg_discount_rate))}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+// ---------------- Proposals + per-proposal report ----------------
+async function viewProposals() {
+  const el = $("v-proposals");
+  if (state.selected) return showReport(state.selected);
+  el.innerHTML = `<p class="muted">Loading proposals…</p>`;
+  state.proposals = await rpc("api_proposals");
+  const clients = [...new Set(state.proposals.map(p => p.client_name))].sort();
+  el.innerHTML = `
+    <h1>Proposals</h1>
+    <p class="sub">Select a proposal to open its one-page report. Print it or save it as PDF to send with the proposal deck.</p>
+    <div class="row noprint" style="margin-bottom:12px">
+      <input id="q" type="search" placeholder="Search id, client, topic" aria-label="Search proposals" style="flex:1 1 220px">
+      <select id="fc" aria-label="Filter by client"><option value="">All clients</option>${clients.map(c => `<option>${esc(c)}</option>`).join("")}</select>
+    </div>
+    <div class="card scroll"><table class="stack"><thead><tr><th>Proposal</th><th>Date</th><th>Client</th><th>Offer</th><th class="n">List</th><th class="n">Net</th><th class="n">Discount</th><th>Flags</th></tr></thead><tbody id="ptb"></tbody></table></div>`;
+  const draw = () => {
+    const q = $("q").value.toLowerCase(), c = $("fc").value;
+    const rows = state.proposals.filter(p => (!c || p.client_name === c) &&
+      (!q || [p.proposal_id, p.client_name, p.topic, p.offer].join(" ").toLowerCase().includes(q)));
+    $("ptb").innerHTML = rows.map(p => `<tr class="click" tabindex="0" data-id="${esc(p.proposal_id)}">
+      <td><b>${esc(p.proposal_id)}</b><br><span class="muted">${esc(p.topic)}</span></td><td>${esc(day(p.proposal_date))}</td>
+      <td>${esc(p.client_name)}</td><td>${esc(p.offer)}</td><td class="n">${esc(peso(p.list_price_php))}</td>
+      <td class="n">${esc(peso(p.net_value_php))}</td><td class="n">${esc(pct(p.discount_rate))}</td>
+      <td>${p.in_kind ? '<span class="tag">in-kind</span> ' : ""}${p.has_dq_warning ? '<span class="tag warn">DQ warning</span>' : ""}</td></tr>`).join("")
+      || `<tr><td colspan="8" class="muted">No proposals match.</td></tr>`;
+  };
+  $("q").addEventListener("input", draw);
+  $("fc").addEventListener("change", draw);
+  $("ptb").addEventListener("click", e => { const tr = e.target.closest("tr[data-id]"); if (tr) showReport(tr.dataset.id); });
+  $("ptb").addEventListener("keydown", e => { const tr = e.target.closest("tr[data-id]"); if (tr && e.key === "Enter") showReport(tr.dataset.id); });
+  draw();
+}
+
+async function showReport(id) {
+  state.selected = id;
+  const el = $("v-proposals");
+  el.innerHTML = `<p class="muted">Building report for ${esc(id)}…</p>`;
+  const r = await rpc("api_proposal_report", {p_proposal_id: id});
+  if (!r) { el.innerHTML = `<div class="msg err">Proposal ${esc(id)} was not found.</div>`; state.selected = null; return; }
+  const p = r.proposal, s = r.sprint || {};
+  const wf = [
+    {k: "List price (rate card)", v: p.list_price_php},
+    {k: `Impact discount ${pct(p.impact_discount)}`, v: -p.impact_discount_php},
+    {k: `Further discount ${pct(p.further_discount)}`, v: -p.further_discount_php},
+    {k: "Net proposal value", v: p.net_value_php}];
+  const cheapest = (r.scenarios || [])[0];
+  el.innerHTML = `
+    <div class="row noprint" style="margin-bottom:14px">
+      <button class="ghost" id="back">← All proposals</button>
+      <button id="print">Print or save as PDF</button>
+    </div>
+    <article class="report">
+      <div class="head">
+        <div><div class="muted">Proposal report · ${esc(p.proposal_id)} · ${esc(p.deal_id)} (proposal no. ${esc(p.proposal_no)})</div>
+          <h1 style="font-size:30px">${esc(p.client_name)}: ${esc(p.sprint_name)}</h1>
+          <div>${esc(p.topic)} · ${esc(p.level)} · ${esc(p.program_type)} · ${esc(p.client_type)} client</div></div>
+        <div style="text-align:right"><div class="muted">Net value</div><div style="font-size:30px;font-weight:600">${esc(peso2(p.net_value_php))}</div>
+          <div class="muted">Proposed ${esc(day(p.proposal_date))}</div></div>
+      </div>
+      <div class="facts">
+        <div><small>Offer</small><b>${esc(p.offer)}</b></div>
+        <div><small>Learners</small><b>${esc(num(p.expected_students))}</b></div>
+        <div><small>Hours / sessions</small><b>${esc(num(p.hours))} h / ${esc(num(p.sessions))}</b></div>
+        <div><small>Learner-hours</small><b>${esc(num(p.learner_hours))}</b></div>
+        <div><small>Price per learner</small><b>${esc(peso2(p.price_per_learner_php))}</b></div>
+        <div><small>Price per learner-hour</small><b>${esc(peso2(p.price_per_learner_hour_php))}</b></div>
+        <div><small>Mentors required</small><b>${p.mentors_required == null ? "n/a" : esc(p.mentors_required) + ` (1:${esc(p.learners_per_mentor)})`}</b></div>
+        <div><small>Rental cost</small><b>${esc(peso2(p.rental_cost_php))}</b></div>
+        <div><small>In-kind shadow value</small><b>${esc(peso2(p.shadow_value_php))}</b></div>
+      </div>
+      <h2>Price build-up</h2>
+      <table><tbody>${wf.map((w, i) => `<tr${i === 3 ? ' style="font-weight:700"' : ""}><td>${esc(w.k)}</td><td class="n">${esc(peso2(w.v))}</td></tr>`).join("")}
+        <tr><td>Effective discount</td><td class="n">${esc(pct(p.discount_rate))}</td></tr>
+        <tr><td>Net of rental cost</td><td class="n">${esc(peso2(p.net_of_rental_php))}</td></tr></tbody></table>
+      <h2>Rate-card options for this proposal</h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>Option</th><th class="n">List</th><th class="n">Net if chosen</th><th class="n">vs selected</th></tr></thead>
+        <tbody>${(r.scenarios || []).map(x => `<tr${x.is_selected ? ' style="font-weight:700"' : ""}><td>${esc(x.offer)}${x.is_selected ? ' <span class="tag ok">selected</span>' : ""}</td>
+          <td class="n">${esc(peso2(x.list_price_php))}</td><td class="n">${esc(peso2(x.net_if_chosen_php))}</td><td class="n">${x.delta_vs_selected_php > 0 ? "+" : ""}${esc(peso2(x.delta_vs_selected_php))}</td></tr>`).join("")}</tbody></table></div>
+      ${cheapest && !cheapest.is_selected ? `<p class="muted">Lowest-cost option is ${esc(cheapest.offer)} at ${esc(peso2(cheapest.net_if_chosen_php))} net, ${esc(peso2(p.net_value_php - cheapest.net_if_chosen_php))} below the selected offer.</p>` : ""}
+      <h2>Curriculum</h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Module</th><th class="n">Hours</th><th class="n">Activity</th></tr></thead>
+        <tbody>${(r.modules || []).map(m => `<tr><td>${esc(m.module_no)}</td><td><b>${esc(m.title)}</b><br><span class="muted">${esc(m.description)}</span></td><td class="n">${esc(m.hours)}</td><td class="n">${esc(pct(m.activity_pct))}</td></tr>`).join("")}</tbody></table></div>
+      <p class="muted">Tools: ${esc(s.required_tools)}. ${esc(s.learning_outcomes)}</p>
+      <h2>Client history</h2>
+      <table class="stack"><thead><tr><th>Proposal</th><th>Date</th><th>Offer</th><th class="n">Net</th></tr></thead>
+        <tbody>${(r.deal_history || []).map(h => `<tr${h.proposal_id === p.proposal_id ? ' style="font-weight:700"' : ""}><td>${esc(h.proposal_id)}</td><td>${esc(day(h.proposal_date))}</td><td>${esc(h.offer)}</td><td class="n">${esc(peso2(h.net_value_php))}</td></tr>`).join("")}</tbody></table>
+      <h2>Data quality</h2>
+      ${(r.dq || []).length ? `<ul class="hl">${r.dq.map(e => `<li><span class="tag ${esc(e.severity)}">${esc(e.rule_id)} ${esc(e.severity)}</span> ${esc(e.detail)}</li>`).join("")}</ul>` : `<p><span class="tag ok">All 20 checks passed</span></p>`}
+      <p class="muted" style="margin-top:24px">Generated ${esc(dt(r.generated_at))} from load #${esc(p.load_id)}. Synthetic data, Eskwelabs capstone RPA-1330.</p>
+    </article>`;
+  $("back").addEventListener("click", () => { state.selected = null; viewProposals(); });
+  $("print").addEventListener("click", () => window.print());
+}
+
+// ---------------- Data quality ----------------
+async function viewQuality(loadId) {
+  const el = $("v-quality");
+  el.innerHTML = `<p class="muted">Loading data quality…</p>`;
+  const d = await rpc("api_dq", {p_load_id: loadId ?? null});
+  const load = (d.loads || []).find(l => l.load_id === d.load_id) || {};
+  const counts = sev => (d.rules || []).filter(r => r.severity === sev).reduce((a, r) => a + Number(r.hits), 0);
+  el.innerHTML = `
+    <h1>Load #${esc(d.load_id ?? "–")}: ${esc(num(load.rows_loaded))} of ${esc(num(load.rows_read))} rows loaded</h1>
+    <p class="sub">${esc(counts("block"))} blocking, ${esc(counts("warn"))} warnings, ${esc(counts("info"))} info flags. Blocking rows stay out of the reporting tables, and the previous good version of the proposal is kept.</p>
+    <div class="row noprint" style="margin-bottom:14px"><label for="ls">Load</label>
+      <select id="ls">${(d.loads || []).map(l => `<option value="${esc(l.load_id)}"${l.load_id === d.load_id ? " selected" : ""}>#${esc(l.load_id)} · ${esc(dt(l.started_at))} · ${esc(l.source_system)} · ${esc(l.status)}</option>`).join("")}</select></div>
+    <div class="grid2">
+      <div class="card scroll"><h3>Rules (hits in this load)</h3><table class="stack"><thead><tr><th>Rule</th><th>Check</th><th>Severity</th><th class="n">Hits</th></tr></thead>
+        <tbody>${(d.rules || []).map(r => `<tr><td>${esc(r.rule_id)}</td><td>${esc(r.rule_name)}</td><td><span class="tag ${esc(r.severity)}">${esc(r.severity)}</span></td><td class="n">${Number(r.hits) ? `<b>${esc(r.hits)}</b>` : "0"}</td></tr>`).join("")}</tbody></table></div>
+      <div class="card scroll"><h3>Exceptions</h3>${(d.exceptions || []).length ? `<table class="stack"><thead><tr><th>Row</th><th>Proposal</th><th>Rule</th><th>Detail</th></tr></thead>
+        <tbody>${d.exceptions.map(e => `<tr><td>${esc(e.row_number)}</td><td>${esc(e.proposal_id)}</td><td><span class="tag ${esc(e.severity)}">${esc(e.rule_id)}</span></td><td>${esc(e.detail)}</td></tr>`).join("")}</tbody></table>` : `<p><span class="tag ok">No exceptions</span></p>`}</div>
+    </div>`;
+  $("ls").addEventListener("change", e => viewQuality(Number(e.target.value)));
+}
+
+// ---------------- Load data ----------------
+function readFile(f) {
+  return new Promise((res, rej) => {
+    const name = f.name.toLowerCase();
+    if (name.endsWith(".csv")) {
+      Papa.parse(f, {header: true, skipEmptyLines: "greedy", complete: r => res(r.data), error: rej});
+    } else {
+      const fr = new FileReader();
+      fr.onload = () => {
+        try {
+          const wb = XLSX.read(fr.result, {type: "array", cellDates: true});
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          res(XLSX.utils.sheet_to_json(ws, {defval: "", raw: false, dateNF: "yyyy-mm-dd"}));
+        } catch (e) { rej(e); }
+      };
+      fr.onerror = () => rej(fr.error);
+      fr.readAsArrayBuffer(f);
+    }
+  });
+}
+
+async function handleFile(f) {
+  const out = $("loadOut");
+  out.innerHTML = `<div class="msg">Reading ${esc(f.name)}…</div>`;
+  try {
+    const rows = (await readFile(f)).filter(r => Object.values(r).some(v => String(v).trim() !== ""))
+      .map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.trim(), String(v ?? "")])));
+    if (!rows.length) throw new Error("No data rows found in the file.");
+    if (!("proposal_id" in rows[0])) throw new Error("The first row must be the sheet header (proposal_id, Sprint Name, Financial - …).");
+    state.rows = rows; state.fileName = f.name;
+    const v = await rpc("api_validate", {p_rows: rows});
+    const ok = v.rows_read - v.rows_blocked;
+    out.innerHTML = `
+      <div class="msg ${v.rows_blocked ? "err" : "ok"}">${esc(f.name)}: ${esc(v.rows_read)} rows read, ${esc(ok)} would load, ${esc(v.rows_blocked)} blocked, ${esc(v.exceptions.length)} exceptions in total.</div>
+      <div class="grid2">
+        <div class="card scroll"><h3>Preview</h3><table class="stack"><thead><tr><th>Row</th><th>Proposal</th><th>Client</th><th>Offer</th><th class="n">Total</th></tr></thead>
+          <tbody>${v.preview.map(p => `<tr><td>${esc(p.row_number)}</td><td>${esc(p.proposal_id)}</td><td>${esc(p.client_name)}</td><td>${esc(p.offer)}</td><td class="n">${esc(peso2(p.total_value))}</td></tr>`).join("")}</tbody></table></div>
+        <div class="card scroll"><h3>Exceptions</h3>${v.exceptions.length ? `<table class="stack"><thead><tr><th>Row</th><th>Rule</th><th>Detail</th></tr></thead>
+          <tbody>${v.exceptions.map(e => `<tr><td>${esc(e.row_number)}</td><td><span class="tag ${esc(e.severity)}">${esc(e.rule_id)}</span></td><td>${esc(e.detail)}</td></tr>`).join("")}</tbody></table>` : `<p><span class="tag ok">All checks passed</span></p>`}</div>
+      </div>
+      <div class="card noprint" style="margin-top:16px"><h3>Commit this load</h3>
+        <p class="muted">Writes raw rows, exceptions and the ${esc(ok)} passing proposals, then builds a fresh digest. Needs the loader key set on the Supabase project.</p>
+        <div class="row"><input type="password" id="lk" autocomplete="off" placeholder="Loader key" aria-label="Loader key" style="flex:1 1 220px">
+          <button class="pink" id="commit"${ok ? "" : " disabled"}>Commit ${esc(ok)} rows</button></div>
+        <div id="commitOut"></div></div>`;
+    $("commit").addEventListener("click", commitLoad);
+  } catch (e) {
+    out.innerHTML = `<div class="msg err">${esc(e.message)}</div>`;
+  }
+}
+
+async function commitLoad() {
+  const btn = $("commit"), out = $("commitOut"), key = $("lk").value.trim();
+  if (!key) { out.innerHTML = `<div class="msg err">Enter the loader key first.</div>`; return; }
+  btn.disabled = true; out.innerHTML = `<div class="msg">Loading…</div>`;
+  try {
+    const r = await fetch(`${SB_URL}/functions/v1/load-proposals`, {
+      method: "POST",
+      headers: {apikey: SB_KEY, "Content-Type": "application/json", "x-loader-key": key},
+      body: JSON.stringify({rows: state.rows, source_system: "web_upload", source_file_id: state.fileName})
+    });
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(b.error || `Load failed (${r.status})`);
+    out.innerHTML = `<div class="msg ok">Load #${esc(b.load_id)} done: ${esc(b.rows_loaded)} of ${esc(b.rows_read)} rows loaded, ${esc(b.exceptions)} exceptions. Digest #${esc(b.report_id)} generated. <a href="#quality">See data quality</a>.</div>`;
+    state.proposals = null;
+  } catch (e) {
+    out.innerHTML = `<div class="msg err">${esc(e.message)}</div>`;
+    btn.disabled = false;
+  }
+}
+
+// ---------------- Digests (automated report) ----------------
+async function viewReports() {
+  const el = $("v-reports");
+  el.innerHTML = `<p class="muted">Loading digests…</p>`;
+  const list = await rpc("api_reports");
+  const cur = list[0];
+  el.innerHTML = `
+    <h1>Pipeline digest</h1>
+    <p class="sub">Generated automatically every Monday 8:00 AM (Manila) and after every load. The latest digest is shown first.</p>
+    ${cur ? `<div class="card"><h3>Digest #${esc(cur.report_id)} · ${esc(dt(cur.generated_at))} · ${esc(cur.trigger.replace("_", " "))}</h3>
+      <ul class="hl">${(cur.payload.highlights || []).filter(Boolean).map(h => `<li>${esc(h)}</li>`).join("")}</ul>
+      <div class="row noprint" style="margin-top:12px"><button class="ghost" id="copy">Copy as text</button><span id="copied" class="muted"></span></div></div>` : `<p>No digest yet.</p>`}
+    <h2>History</h2>
+    <div class="card scroll"><table class="stack"><thead><tr><th>#</th><th>Generated</th><th>Trigger</th><th>Load</th><th class="n">Net value</th><th class="n">Discount</th></tr></thead>
+      <tbody>${list.map(r => `<tr><td>${esc(r.report_id)}</td><td>${esc(dt(r.generated_at))}</td><td>${esc(r.trigger)}</td><td>#${esc(r.load_id)}</td><td class="n">${esc(peso(r.payload.totals?.net_value))}</td><td class="n">${esc(peso(r.payload.totals?.discount))}</td></tr>`).join("")}</tbody></table></div>`;
+  $("copy")?.addEventListener("click", async () => {
+    const txt = `Sales proposal digest #${cur.report_id} (${dt(cur.generated_at)})\n` + (cur.payload.highlights || []).filter(Boolean).map(h => "- " + h).join("\n");
+    try { await navigator.clipboard.writeText(txt); $("copied").textContent = "Copied"; } catch { $("copied").textContent = "Copy was blocked by the browser"; }
+  });
+}
+
+// ---------------- Router ----------------
+const views = {dashboard: viewDashboard, proposals: viewProposals, quality: () => viewQuality(), load: async () => {}, reports: viewReports};
+async function route() {
+  const name = views[location.hash.slice(1)] ? location.hash.slice(1) : "dashboard";
+  for (const k of Object.keys(views)) $("v-" + k).hidden = k !== name;
+  for (const a of document.querySelectorAll("nav a")) a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + name);
+  try {
+    await views[name]();
+    $("status").textContent = "Connected to Supabase";
+  } catch (e) {
+    $("v-" + name).innerHTML = `<div class="msg err">Could not reach Supabase: ${esc(e.message)}</div>`;
+    $("status").textContent = "Offline";
+  }
+}
+addEventListener("hashchange", route);
+const drop = $("drop");
+$("file").addEventListener("change", e => e.target.files[0] && handleFile(e.target.files[0]));
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) handleFile(f); });
+route();
+}
+</script>
+</body>
+</html>

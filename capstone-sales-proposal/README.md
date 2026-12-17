@@ -1,0 +1,33 @@
+# RPA-1330 Sales Proposal Desk
+
+Eskwelabs capstone project. A reporting pipeline and web app for sales proposals, built on Supabase (PostgreSQL 17).
+
+**Live app:** https://n5n0.github.io/eskwelabs-portfolio/capstone-sales-proposal/app/
+
+## What it does
+
+- **Pipeline:** sheet rows (CSV/XLSX) go to a raw layer, pass 20 data-quality rules, and are upserted into staging tables. Blocked rows are held back and the last good version of a proposal is kept.
+- **Reporting views:** `rpt` views feed the web app and Power BI.
+- **Automated report:** a pipeline digest is generated every Monday 08:00 Manila time and after each load (pg_cron).
+- **Web app:** dashboard, proposal list, one-page proposal report (print to PDF), data-quality monitor, upload with dry-run validation, digest history.
+
+All data in this project is synthetic.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `app/index.html` | Single-file web app. Calls read-only Supabase RPCs with the publishable key. |
+| `sql/01_schema.sql` | Phase 1 schema design (raw, dq, stg) |
+| `sql/02_rpt_views.sql` | Phase 1 reporting views |
+| `etl/load_proposals.py` | Offline Python loader (pandas + psycopg), alternative to the in-database pipeline |
+| `docs/esk_sales_proposal_erd.drawio` | ERD (open in draw.io / diagrams.net) |
+| `docs/build-notes.md` | Phase 2/3 build notes: objects, test evidence, how to use |
+
+## Security note
+
+The app ships only the Supabase publishable key, which can call read-only `api_*` functions. Writes go through an Edge Function that requires a separate loader key that is not stored in this repository.
+
+## Stack
+
+PostgreSQL (Supabase), SQL-based ETL, pg_cron, Supabase Edge Functions, vanilla HTML/JS, Python (pandas), Power BI.
