@@ -55,3 +55,6 @@ Security advisor: remaining warnings are the six `api_*` SECURITY DEFINER functi
 - `esk_core_v3` mapped load (adviser's 31-table schema): not built; needs `esk_local_setup_1.sql` from the local folder.
 - Emailing the digest: generated and stored on schedule, but not sent. Sending needs an email provider account (e.g. Resend) and its API key as an Edge Function secret.
 - Power BI report file (.pbix) not built; connection details above.
+
+## 6. Update 2026-12-18: Colab cleanup stage and contracts
+A Google Colab notebook now cleans the data before load and aligns proposal names to the contract (adviser ruling). Contracts (SOW) are loaded into `stg.contract`, and the proposal-vs-contract negotiation finding is in `rpt.v_proposal_contract` / `rpt.v_negotiation_summary` and on the app's Negotiation page. DQ rules are now DQ-01..27. Load #4 is the first Colab load. Details: `/capstone/colab/README.md`.

@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales Proposal Desk guide</title>
+<meta name="claude:search" content="A visual how-to guide for the Sales Proposal Desk, a small reporting web app on a Supabase Postgres backend. It walks through the dashboard, proposal reports, data-quality monitor, file upload and weekly digest with annotated screenshots and numbered callouts, then covers setup steps such as the loader key and publishing on GitHub Pages. Reads like a product help centre page or a user manual.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:#0a2540;--sky:#8fd3ff;--pink:#ff2e6f;--bg:light-dark(#ffffff,#07192c);--alt:light-dark(#f1f6fb,#0b223b);--card:light-dark(#fff,#0f2d4c);--ink:light-dark(#0a2540,#eaf4ff);--mute:light-dark(#4f6479,#a6bcd1);--line:light-dark(#dbe4ee,#1d3f63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit;text-underline-offset:3px}
+.band{padding-block:clamp(32px,5vw,72px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.alt{background:var(--alt)}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:300;margin:0 0 14px}
+h2{font-size:clamp(28px,3.4vw,40px);line-height:1.08;font-weight:300;margin:0 0 10px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:19px;color:var(--mute)}
+code{font-size:.92em;background:light-dark(#e8f0f8,#16365a);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.muted{color:var(--mute);font-size:14px}
+
+/* hero */
+.hero{background:var(--sea);color:#fff}
+.hero .lede{color:#bcd7ee}
+.hero .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.flow{display:grid;gap:10px;margin-top:26px}
+.flow div{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:12px;align-items:start}
+.flow b.n{display:grid;place-items:center;width:2.2em;height:2.2em;border-radius:50%;background:var(--pink);color:#fff;font-size:15px}
+.flow span{color:#d8e9f7}.flow strong{color:#fff}
+.shot-hero{border-radius:12px;overflow:hidden;box-shadow:0 30px 60px -20px #000a,0 0 0 1px #ffffff22;transform:perspective(1600px) rotateY(-7deg);transform-origin:left center}
+@media(max-width:860px){.hero .grid{grid-template-columns:1fr}.shot-hero{transform:none}}
+.toc{display:flex;gap:6px;overflow-x:auto;padding:14px max(5vw,16px);background:var(--sea);border-top:1px solid #ffffff1f;position:relative}
+.toc a{flex:none;color:#cfe6fa;text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:600;font-size:15px}
+.toc a:hover,.toc a:focus-visible{background:#ffffff1a;color:#fff;outline:none}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}html{scroll-padding-top:76px}}
+
+/* screen sections */
+.screen{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(22px,3vw,44px);align-items:start;margin-top:22px}
+.screen.flip{grid-template-columns:minmax(0,4fr) minmax(0,7fr)}
+.screen.flip .frame{order:2}
+@media(max-width:900px){.screen,.screen.flip{grid-template-columns:1fr}.screen.flip .frame{order:0}}
+.frame{border-radius:12px;border:1px solid var(--line);overflow:hidden;background:#fff;box-shadow:0 18px 40px -24px #0a254066}
+.frame .bar{display:flex;gap:6px;align-items:center;padding:9px 12px;background:light-dark(#e9eff5,#16324f);font-size:13px;color:var(--mute)}
+.frame .bar i{width:10px;height:10px;border-radius:50%;background:light-dark(#c8d3de,#2b4b6c)}
+.frame .bar span{margin-left:8px;background:var(--bg);padding:2px 10px;border-radius:99px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pic{position:relative}
+.pic.crop{overflow:hidden}
+.hl{position:absolute;border:2.5px solid var(--pink);border-radius:8px;pointer-events:none;box-shadow:0 0 0 3px #ff2e6f22}
+.pin{position:absolute;transform:translate(-45%,-45%);width:clamp(22px,2.4vw,30px);height:clamp(22px,2.4vw,30px);border-radius:50%;background:var(--pink);color:#fff;font-weight:700;font-size:clamp(12px,1.2vw,15px);display:grid;place-items:center;box-shadow:0 2px 6px #0005;border:2px solid #fff}
+ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px;counter-reset:s}
+ol.steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start}
+ol.steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--pink);color:#fff;font-weight:700;font-size:15px}
+ol.steps b{display:block}
+.note{border-left:4px solid var(--sky);background:var(--card);padding:12px 16px;border-radius:0 8px 8px 0;margin-top:18px;font-size:15px}
+.note.warn{border-color:var(--pink)}
+.sev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.sev div{padding:12px;border-radius:10px;font-size:14px}
+.sev b{display:block;font-size:15px}
+.s-block{background:#ffd7e2;color:#7a0d2d}.s-warn{background:#fff0c2;color:#5c4200}.s-info{background:#e2f1fc;color:#0a3a63}
+@media(max-width:560px){.sev{grid-template-columns:1fr}}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:700px){.pair{grid-template-columns:1fr}}
+
+/* setup cards */
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:20px;margin-top:22px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,2.4vw,28px)}
+.path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 16px;font-size:14px;font-weight:600}
+.path span{background:var(--sea);color:#fff;padding:5px 10px;border-radius:6px}
+.path i{font-style:normal;color:var(--mute)}
+/* GitHub settings mock */
+.gh{border:1px solid light-dark(#d0d7de,#30363d);border-radius:10px;background:light-dark(#fff,#0d1117);color:light-dark(#1f2328,#e6edf3);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-columns:150px minmax(0,1fr);overflow:hidden;margin-top:14px}
+.gh nav{border-right:1px solid light-dark(#d0d7de,#30363d);padding:10px 0;font-size:13px}
+.gh nav div{padding:5px 14px;color:light-dark(#59636e,#9198a1)}
+.gh nav div.on{color:inherit;font-weight:600;box-shadow:inset 3px 0 0 #fd8c73;background:light-dark(#f6f8fa,#151b23)}
+.gh nav small{display:block;padding:10px 14px 4px;font-size:12px;color:light-dark(#59636e,#9198a1)}
+.gh section{padding:14px 18px}
+.gh h4{margin:0 0 10px;font-size:20px;font-weight:400;border-bottom:1px solid light-dark(#d0d7de,#30363d);padding-bottom:8px}
+.gh .lab{font-weight:600;margin:12px 0 4px}
+.gh .sel{display:inline-flex;gap:6px;align-items:center;border:1px solid light-dark(#d0d7de,#3d444d);background:light-dark(#f6f8fa,#212830);border-radius:6px;padding:4px 10px;font-weight:600;font-size:13px;position:relative}
+.gh .save{background:#1f883d;color:#fff;border-color:#1f883d}
+.gh .tag{position:absolute;top:-10px;right:-12px;width:22px;height:22px;border-radius:50%;background:var(--pink);color:#fff;font-size:12px;display:grid;place-items:center;border:2px solid #fff}
+.gh .live{margin-top:14px;padding:8px 12px;border-radius:6px;background:light-dark(#dafbe1,#12261e);border:1px solid light-dark(#aceebb,#2e6c3e);font-size:13px;overflow-wrap:anywhere}
+@media(max-width:520px){.gh{grid-template-columns:1fr}.gh nav{display:none}}
+
+/* tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+
+/* architecture */
+.arch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:22px;counter-reset:a}
+.arch div{background:var(--sea);color:#fff;border-radius:12px;padding:16px;position:relative}
+.arch div:not(:last-child)::after{content:"";position:absolute;right:-9px;top:50%;width:8px;height:2px;background:var(--pink)}
+.arch b{display:block;color:var(--sky);font-size:14px;font-weight:600}
+.arch span{font-size:15px}
+@media(max-width:900px){.arch{grid-template-columns:1fr 1fr}.arch div::after{display:none}}
+@media(max-width:480px){.arch{grid-template-columns:1fr}}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
+.figs div{border-top:3px solid var(--pink);padding-top:10px}
+.figs b{display:block;font-size:34px;font-weight:300;line-height:1.1}
+.figs small{color:var(--mute);font-size:14px}
+footer{background:var(--sea);color:#bcd7ee;font-size:14px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="hero band">
+  <div class="in grid">
+    <div>
+      <h1>Sales Proposal Desk: how to use it</h1>
+      <p class="lede">A web app that turns the RPA-1330 proposals sheet into a pipeline dashboard, one-page proposal reports, a data-quality monitor and a weekly digest. Everything runs on one Supabase Postgres project.</p>
+      <div class="flow">
+        <div><b class="n">1</b><span><strong>Export</strong> the proposals Google Sheet as CSV or XLSX.</span></div>
+        <div><b class="n">2</b><span><strong>Upload</strong> it on Load data. 20 data-quality rules check every row before anything is saved.</span></div>
+        <div><b class="n">3</b><span><strong>Commit</strong> with the loader key. Clean rows flow raw → stg → rpt.</span></div>
+        <div><b class="n">4</b><span><strong>Read</strong> the dashboard, open proposal reports, and share the digest.</span></div>
+      </div>
+    </div>
+    <div class="shot-hero"><img src="img/s-dashboard.webp" width="1280" height="1180" alt="The Sales Proposal Desk dashboard: headline PHP 1,570,555 proposed, 3.1% given away in discounts, five KPI tiles and bar charts by month, client and offer." loading="eager"></div>
+  </div>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#open">Open the app</a><a href="#dashboard">Dashboard</a><a href="#proposals">Proposals</a><a href="#report">Proposal report</a><a href="#quality">Data quality</a><a href="#load">Load data</a><a href="#digests">Digests</a><a href="#setup">One-time setup</a><a href="#trouble">Troubleshooting</a><a href="#about">How it's built</a>
+</nav>
+
+<main>
+<section class="band" id="open">
+  <div class="in">
+    <h2>Open the app in a browser</h2>
+    <p class="lede">The app is a single HTML file that talks to Supabase directly. There is nothing to install and no login for reading.</p>
+    <div class="setup">
+      <div class="box">
+        <h3>Option A: the GitHub Pages link</h3>
+        <p>Once Pages is on (see <a href="#setup">one-time setup</a>), open:</p>
+        <p><code>https://n5n0.github.io/eskwelabs-portfolio/capstone-sales-proposal/app/</code></p>
+        <p class="muted">Best for sharing with your adviser or a hiring manager.</p>
+      </div>
+      <div class="box">
+        <h3>Option B: the file itself</h3>
+        <p>Download <code>capstone/app/index.html</code> and double-click it. Chrome or Edge works best.</p>
+        <p class="muted">The top-right corner says <b>Connected to Supabase</b> when data is flowing.</p>
+      </div>
+    </div>
+    <div class="pair" style="margin-top:22px;align-items:center">
+      <div>
+        <h3>Navigation</h3>
+        <p>Five tabs across the top: <b>Dashboard</b>, <b>Proposals</b>, <b>Data quality</b>, <b>Load data</b> and <b>Digests</b>. Each tab has its own link (for example <code>…/app/#quality</code>), so you can bookmark or send a specific view.</p>
+        <p>The layout adapts to phones: tables turn into stacked cards and charts keep their labels.</p>
+      </div>
+      <div class="frame" style="max-width:260px;justify-self:center;border-radius:22px;border-width:6px;border-color:var(--sea)"><img src="img/s-mobile.webp" width="390" height="844" alt="The dashboard on a 390 pixel wide phone screen." loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="dashboard">
+  <div class="in">
+    <h2>Dashboard: the pipeline at a glance</h2>
+    <p class="lede">The headline states the finding in words, then the five numbers behind it. Every figure is computed live from the <code>rpt</code> views.</p>
+    <div class="screen" data-shot="s-dashboard" data-crop="700">
+      <ol class="steps">
+        <li><span><b>Tabs</b>Switch views. The active tab is highlighted.</span></li>
+        <li><span><b>Connection status</b>"Connected to Supabase" means live data. "Offline" means the database could not be reached (see <a href="#trouble">troubleshooting</a>).</span></li>
+        <li><span><b>Headline finding</b>Net proposal value and the discount rate, written as a sentence.</span></li>
+        <li><span><b>KPI tiles</b>Net value against list, discount leakage, in-kind shadow value, learner-hours and net price per learner-hour.</span></li>
+        <li><span><b>Discount leakage</b>Shown in pink because it is the number to watch: ₱49,645 given away across 4 proposals.</span></li>
+        <li><span><b>What stands out</b>Auto-written highlights. The same sentences go into the weekly digest.</span></li>
+        <li><span><b>Monthly trend</b>Net value (blue) and discount (pink) by month. Further down: value by client, offer mix and a topics table.</span></li>
+      </ol>
+    </div>
+    <p class="note">Values are proposal (pipeline) values, not invoiced revenue. In-kind shadow value is tracked separately and is never added to revenue.</p>
+  </div>
+</section>
+
+<section class="band" id="proposals">
+  <div class="in">
+    <h2>Proposals: find one and open its report</h2>
+    <p class="lede">All proposals from the latest load, with list price, net value and discount side by side.</p>
+    <div class="screen flip" data-shot="s-proposals" data-crop="760">
+      <ol class="steps">
+        <li><span><b>Search</b>Type any part of a proposal id, client, topic or offer. The list filters as you type.</span></li>
+        <li><span><b>Client filter</b>Narrow the list to one client.</span></li>
+        <li><span><b>Open a report</b>Click a row, or tab to it and press Enter.</span></li>
+        <li><span><b>Flags</b><i>in-kind</i> marks proposals with a shadow value. <i>DQ warning</i> marks rows that loaded with a warning.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="report">
+  <div class="in">
+    <h2>Proposal report: one page per proposal</h2>
+    <p class="lede">A print-ready brief that explains how the price was built and what the other rate-card options would have cost.</p>
+    <div class="screen" data-shot="s-report" data-crop="1260">
+      <ol class="steps">
+        <li><span><b>Back to the list</b>Returns to Proposals with your search intact.</span></li>
+        <li><span><b>Print or save as PDF</b>Opens the browser print dialog. Choose "Save as PDF" to attach it to the proposal deck. Buttons and tabs are hidden in print.</span></li>
+        <li><span><b>Header</b>Client, sprint, topic, level, program type, net value and proposal date.</span></li>
+        <li><span><b>Key facts</b>Offer, learners, hours, learner-hours, price per learner and per learner-hour, mentors needed, rental cost and in-kind value.</span></li>
+        <li><span><b>Price build-up</b>List price, minus impact discount, minus further discount, equals net value.</span></li>
+        <li><span><b>Rate-card options</b>All six location and service-level combinations for this proposal, with the selected one tagged. The line under the table names the cheapest option and the gap.</span></li>
+      </ol>
+    </div>
+    <p class="note">Below the options the report continues with the curriculum (modules, hours, activity share), the client's other proposals on the same deal, and this proposal's data-quality result.</p>
+  </div>
+</section>
+
+<section class="band" id="quality">
+  <div class="in">
+    <h2>Data quality: what each load let through</h2>
+    <p class="lede">Every load is logged. This view shows which of the 20 rules fired and on which rows.</p>
+    <div class="screen flip" data-shot="s-quality">
+      <ol class="steps">
+        <li><span><b>Load summary</b>Rows loaded out of rows read for the selected load.</span></li>
+        <li><span><b>Pick a load</b>Compare runs. Load #2 was a regression test with a bad date: 11 of 12 rows loaded.</span></li>
+        <li><span><b>Rule catalogue</b>All 20 rules with their severity and hit count for this load.</span></li>
+        <li><span><b>Exceptions</b>Each hit with its sheet row number, proposal id, rule and a plain-language detail.</span></li>
+      </ol>
+    </div>
+    <div class="sev">
+      <div class="s-block"><b>block</b>The row stays out. The proposal's previous good version stays live.</div>
+      <div class="s-warn"><b>warn</b>The row loads, and the proposal carries a DQ warning flag.</div>
+      <div class="s-info"><b>info</b>For awareness only, such as a proposal number that doesn't match the deal.</div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="load">
+  <div class="in">
+    <h2>Load data: upload, check, then commit</h2>
+    <p class="lede">Validation is a dry run. Nothing is written to the database until you press Commit with the loader key.</p>
+    <div class="pair" style="margin-top:22px;align-items:center">
+      <div>
+        <h3>Before you upload</h3>
+        <p>In Google Sheets choose <b>File → Download → Comma-separated values (.csv)</b> or <b>Microsoft Excel (.xlsx)</b>. Keep the header row as the first row: the app looks for a <code>proposal_id</code> column.</p>
+        <p>Then drag the file onto the dashed box, or click <b>Choose File</b>.</p>
+      </div>
+      <div class="frame"><div class="bar"><i></i><i></i><i></i><span>Load data</span></div><img src="img/s-load-empty.webp" width="1280" height="420" alt="The empty Load proposals page with a dashed drop zone." loading="lazy"></div>
+    </div>
+    <div class="screen" data-shot="s-load">
+      <ol class="steps">
+        <li><span><b>Result banner</b>Green when every row passes, pink when any row is blocked. Here: 12 read, 11 would load, 1 blocked.</span></li>
+        <li><span><b>Preview</b>What the app parsed from each row: proposal, client, offer and total.</span></li>
+        <li><span><b>Exceptions</b>Row 2 is blocked by DQ-04 because its date is 06/02/2026 rather than YYYY-MM-DD. Fix it in the sheet and re-upload, or commit and let it stay out.</span></li>
+        <li><span><b>Loader key</b>Paste the <code>LOADER_KEY</code> value (see <a href="#setup">setup</a>). It is not saved in the browser.</span></li>
+        <li><span><b>Commit</b>Writes raw rows, exceptions and the passing proposals, then builds a fresh digest. The success message links to Data quality.</span></li>
+      </ol>
+    </div>
+    <p class="note">The file in this example is the load #2 regression-test file, replayed as a dry run. Uploading the same file twice is safe: the load is an upsert, so totals don't double.</p>
+  </div>
+</section>
+
+<section class="band" id="digests">
+  <div class="in">
+    <h2>Digests: the automated weekly report</h2>
+    <p class="lede">A digest is generated every Monday at 8:00 AM Manila time and after every load, by a scheduled job inside Postgres.</p>
+    <div class="screen flip" data-shot="s-reports">
+      <ol class="steps">
+        <li><span><b>Latest digest</b>Number, time, what triggered it (weekly schedule or post-load) and the highlights.</span></li>
+        <li><span><b>Copy as text</b>Copies a bulleted version to paste into email, Slack or Teams.</span></li>
+        <li><span><b>History</b>Every digest with its load number, net value and discount, so you can see the pipeline change week to week.</span></li>
+      </ol>
+    </div>
+    <p class="note warn">Digests are generated and stored, not emailed yet. Sending needs an email provider account (for example Resend) and its API key added as a Supabase secret.</p>
+  </div>
+</section>
+
+<section class="band alt" id="setup">
+  <div class="in">
+    <h2>One-time setup</h2>
+    <p class="lede">Two switches to flip: the loader key, so uploads can be committed, and GitHub Pages, so the app has a public link.</p>
+    <div class="setup">
+      <div class="box">
+        <h3>Turn on uploads: set the loader key</h3>
+        <div class="path"><span>supabase.com/dashboard</span><i>›</i><span>esk-sales-proposal</span><i>›</i><span>Edge Functions</span><i>›</i><span>Secrets</span></div>
+        <ol class="steps">
+          <li><span>Open the project <strong>esk-sales-proposal</strong> in the Supabase dashboard.</span></li>
+          <li><span>Go to <strong>Edge Functions</strong>, then <strong>Secrets</strong>.</span></li>
+          <li><span>Add a secret named <code>LOADER_KEY</code>. For the value, use a long random string from a password manager.</span></li>
+          <li><span>Save. Paste the same value into the Loader key box on Load data when you commit.</span></li>
+        </ol>
+        <p class="note warn">Never put the key in the HTML or in GitHub. Anyone with it can write to the database. Change it any time by editing the secret.</p>
+      </div>
+      <div class="box">
+        <h3>Publish the app: GitHub Pages</h3>
+        <div class="path"><span>n5n0/eskwelabs-portfolio</span><i>›</i><span>Settings</span><i>›</i><span>Pages</span></div>
+        <ol class="steps">
+          <li><span>Merge the <code>capstone-sales-proposal</code> branch into <code>main</code> (open a pull request, then Merge).</span></li>
+          <li><span>In the repository go to <strong>Settings</strong>, then <strong>Pages</strong> in the left sidebar under "Code and automation".</span></li>
+          <li><span>Under <strong>Build and deployment</strong>, set Source to <strong>Deploy from a branch</strong>.</span></li>
+          <li><span>Set Branch to <strong>main</strong> and folder to <strong>/ (root)</strong>, then <strong>Save</strong>. The live link appears at the top after a minute or two.</span></li>
+        </ol>
+        <div class="gh" role="img" aria-label="Illustration of GitHub's Pages settings with Source set to Deploy from a branch, branch main, folder root, and the Save button.">
+          <nav><small>Code and automation</small><div>Branches</div><div>Actions</div><div>Webhooks</div><div class="on">Pages</div></nav>
+          <section>
+            <h4>GitHub Pages</h4>
+            <div class="lab">Build and deployment</div>
+            <div class="muted" style="font-size:13px">Source</div>
+            <span class="sel">Deploy from a branch ▾<b class="tag">3</b></span>
+            <div class="lab">Branch</div>
+            <span class="sel">⑂ main ▾</span> <span class="sel">/ (root) ▾<b class="tag">4</b></span> <span class="sel save">Save</span>
+            <div class="live">Your site is live at https://n5n0.github.io/eskwelabs-portfolio/</div>
+          </section>
+        </div>
+        <p class="muted" style="margin-top:8px">Illustration of the GitHub settings page, not a screenshot.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="trouble">
+  <div class="in">
+    <h2>Troubleshooting</h2>
+    <div class="scroll" style="margin-top:18px"><table class="stack">
+      <thead><tr><th>What you see</th><th>Likely cause</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td>"Offline" or "Could not reach Supabase"</td><td>The free-tier project was paused after a week without activity, or there is no internet.</td><td>Open the project in the Supabase dashboard and choose Restore project. Reload the app after a minute or two.</td></tr>
+        <tr><td>"The first row must be the sheet header"</td><td>The export has a title row or blank rows above the header.</td><td>Delete the rows above the header in the sheet and export again.</td></tr>
+        <tr><td>Commit says the key is wrong or "Load failed (401)"</td><td><code>LOADER_KEY</code> is not set, or the value doesn't match.</td><td>Re-check the secret in Supabase and paste the value again without spaces.</td></tr>
+        <tr><td>Commit button is greyed out</td><td>Every row was blocked.</td><td>Read the Exceptions table, fix those rows in the sheet and re-upload.</td></tr>
+        <tr><td>A proposal shows old numbers after a load</td><td>Its new row was blocked, so the previous good version stayed live.</td><td>Check Data quality for that load, fix the row and load again.</td></tr>
+        <tr><td>Pages link shows 404</td><td>Pages is still building, or the branch hasn't been merged into main.</td><td>Wait two minutes and refresh. Confirm the app folder exists on main.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band alt" id="about">
+  <div class="in">
+    <h2>How it's built</h2>
+    <p class="lede">A data pipeline with validation, a reporting layer and an automated report, all in Postgres, with a thin web front end. Power BI can read the same <code>rpt</code> views.</p>
+    <div class="arch">
+      <div><b>Source</b><span>Google Sheet export, CSV or XLSX</span></div>
+      <div><b>Ingest</b><span>Edge Function <code style="background:#ffffff22">load-proposals</code>, guarded by the loader key</span></div>
+      <div><b>Validate</b><span><code style="background:#ffffff22">etl.clean</code> and <code style="background:#ffffff22">etl.validate</code>: 20 DQ rules into <code style="background:#ffffff22">dq.exception</code></span></div>
+      <div><b>Model</b><span><code style="background:#ffffff22">raw</code> → <code style="background:#ffffff22">stg</code> → 8 <code style="background:#ffffff22">rpt</code> views</span></div>
+      <div><b>Serve</b><span>Read-only API functions, this app, the pg_cron digest and Power BI</span></div>
+    </div>
+    <div class="figs">
+      <div><b>20</b><small>data-quality rules (block, warn, info)</small></div>
+      <div><b>22/22</b><small>negative tests passed, one broken row per rule plus a clean row</small></div>
+      <div><b>3</b><small>loads logged, including a regression test with a blocked row</small></div>
+      <div><b>0</b><small>write access for the public key: it can only call read-only functions</small></div>
+    </div>
+    <p class="muted" style="margin-top:22px">All client names and figures are synthetic capstone data (RPA-1330). Screenshots were taken on 18 Dec 2026 from load #3.</p>
+  </div>
+</section>
+</main>
+<footer class="band"><div class="in">Sales Proposal Desk · Eskwelabs capstone RPA-1330 · Supabase, PostgreSQL, HTML and JavaScript</div></footer>
+
+<script>
+{
+const B = {"s-dashboard":{"w":1280,"h":1180,"marks":[["nav",[319.921875,18,517.1875,48.796875]],["status",[1100.84375,32.328125,139.15625,20.140625]],["title",[40,94.796875,1200,47.515625]],["kpis",[40,219.90625,1200,114.390625]],["hot",[282.390625,219.90625,230.40625,114.390625]],["highlights",[40,350.296875,592,322.4375]],["months",[648,350.296875,592,322.4375]]]},"s-proposals":{"w":1280,"h":900,"marks":[["search",[40,219.90625,928,44.796875]],["client",[978,220.296875,262,44]],["row",[59,332.34375,1162,60.375]],["flags",[1142.234375,340.84375,51.90625,22.59375]]]},"s-report":{"w":1280,"h":1500,"marks":[["back",[40,94.796875,148.109375,46.796875]],["print",[198.109375,95.796875,176.59375,44.796875]],["head",[69,184.59375,842,231.5]],["facts",[69,434.09375,842,133.953125]],["build",[69,645.046875,842,232.125]],["options",[69,954.171875,842,270.171875]]]},"s-quality":{"w":1280,"h":860,"marks":[["title",[40,94.796875,1200,47.515625]],["loadsel",[85.03125,219.90625,452,44]],["rules",[40,277.90625,592,899.8125]],["exceptions",[648,277.90625,592,899.8125]]]},"s-load-empty":{"w":1280,"h":420,"marks":[["drop",[40,219.90625,1200,161.59375]]]},"s-load":{"w":1280,"h":1516,"marks":[["summary",[40,393.5,1200,48.796875]],["preview",[40,454.296875,592,832.4375]],["exceptions",[648,454.296875,592,832.4375]],["key",[59,1392.671875,1001.953125,44.796875]],["commit",[1070.953125,1392.671875,150.046875,44.796875]]]},"s-reports":{"w":1280,"h":860,"marks":[["latest",[40,219.90625,1200,298.375]],["copy",[59,452.484375,125.046875,46.796875]],["history",[40,595.28125,1200,191.203125]]]}};
+const pick = {
+  "s-dashboard": ["nav", "status", "title", "kpis", "hot", "highlights", "months"],
+  "s-proposals": ["search", "client", "row", "flags"],
+  "s-report": ["back", "print", "head", "facts", "build", "options"],
+  "s-quality": ["title", "loadsel", "rules", "exceptions"],
+  "s-load": ["summary", "preview", "exceptions", "key", "commit"],
+  "s-reports": ["latest", "copy", "history"]
+};
+const label = {"s-dashboard": "Dashboard", "s-proposals": "Proposals", "s-report": "Proposal report", "s-quality": "Data quality", "s-load": "Load data", "s-reports": "Digests"};
+for (const el of document.querySelectorAll(".screen[data-shot]")) {
+  const k = el.dataset.shot, b = B[k], H = Math.min(b.h, Number(el.dataset.crop) || b.h);
+  const marks = Object.fromEntries(b.marks);
+  const pct = (v, t) => (v / t * 100).toFixed(2) + "%";
+  const over = pick[k].map((m, i) => {
+    const r = marks[m]; if (!r) return "";
+    const [x, y, w, h] = r, hh = Math.min(h, H - y - 4);
+    return `<div class="hl" style="left:${pct(x - 4, b.w)};top:${pct(y - 4, H)};width:${pct(w + 8, b.w)};height:${pct(hh + 8, H)}"></div>
+      <div class="pin" style="left:${pct(x - 4, b.w)};top:${pct(y - 4, H)}">${i + 1}</div>`;
+  }).join("");
+  const frame = document.createElement("div");
+  frame.className = "frame";
+  frame.innerHTML = `<div class="bar"><i></i><i></i><i></i><span>${label[k]}</span></div>
+    <div class="pic crop" style="aspect-ratio:${b.w}/${H}"><img src="img/${k}.webp" width="${b.w}" height="${b.h}" alt="Screenshot of the ${label[k]} view with numbered callouts." loading="lazy">${over}</div>`;
+  el.prepend(frame);
+}
+}
+</script>
+</body>
+</html>

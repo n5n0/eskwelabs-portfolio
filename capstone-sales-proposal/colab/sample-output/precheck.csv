@@ -1,0 +1,16 @@
+check,rows_failing,proposal_ids
+DQ-01 proposal_id present and unique,0,
+DQ-02 proposal_id format,0,
+DQ-03 deal and client ids present,0,
+DQ-04 date is YYYY-MM-DD,0,
+DQ-05 money parses,0,
+DQ-06 discounts 0-100%,0,
+DQ-07 categoricals allowed,0,
+DQ-08 positive integers,0,
+DQ-09 rate-card cell present,0,
+DQ-21 contract proposal_id present/unique,0,
+DQ-22 contract key fields parse,0,
+DQ-23 contract arithmetic (warn),0,
+DQ-24 contract without proposal (info),0,
+DQ-25 contract signed before proposal (warn),3,"SYN_PROP_2026_004, SYN_PROP_2026_008, SYN_PROP_2026_012"
+DQ-26 retro before program end (warn),2,"SYN_PROP_2026_003, SYN_PROP_2026_009"

@@ -80,6 +80,7 @@ input,select{font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(-
     <nav id="nav">
       <a href="#dashboard">Dashboard</a>
       <a href="#proposals">Proposals</a>
+      <a href="#negotiation">Negotiation</a>
       <a href="#quality">Data quality</a>
       <a href="#load">Load data</a>
       <a href="#reports">Digests</a>
@@ -90,10 +91,11 @@ input,select{font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(-
 <main class="wrap">
   <section id="v-dashboard" hidden></section>
   <section id="v-proposals" hidden></section>
+  <section id="v-negotiation" hidden></section>
   <section id="v-quality" hidden></section>
   <section id="v-load" hidden>
     <h1>Load proposals</h1>
-    <p class="sub">Export the proposals sheet as CSV or XLSX and drop it here. The file is checked against the 20 DQ rules first. Nothing is written until you commit with the loader key.</p>
+    <p class="sub">Drop the <b>cleaned</b> proposals file from the Colab notebook (<code>proposals_clean.csv</code>). It is checked against the DQ rules first, and nothing is written until you commit with the loader key. A raw sheet export is blocked by DQ-27 once contracts are loaded, because its client and program names have not been aligned to the contract yet.</p>
     <div class="drop noprint" id="drop">
       <p><b>Drop a .csv or .xlsx file</b> or</p>
       <input type="file" id="file" accept=".csv,.xlsx,.xls">
@@ -136,7 +138,7 @@ async function rpc(fn, args = {}) {
 function bars(rows, label, value, fmt, alt) {
   const max = Math.max(...rows.map(r => Number(r[value]) || 0), 1);
   return `<div class="bars">${rows.map(r => `<div class="bar"><div>${esc(label(r))}</div>
-    <div class="track"><i class="${alt ? "alt" : ""}" style="width:${(Number(r[value]) || 0) / max * 100}%"></i></div>
+    <div class="track"><i class="${alt ? "alt" : ""}" style="width:${Math.max(0, Number(r[value]) || 0) / max * 100}%"></i></div>
     <span>${esc(fmt(r[value]))}</span></div>`).join("")}</div>`;
 }
 
@@ -257,11 +259,52 @@ async function showReport(id) {
       <table class="stack"><thead><tr><th>Proposal</th><th>Date</th><th>Offer</th><th class="n">Net</th></tr></thead>
         <tbody>${(r.deal_history || []).map(h => `<tr${h.proposal_id === p.proposal_id ? ' style="font-weight:700"' : ""}><td>${esc(h.proposal_id)}</td><td>${esc(day(h.proposal_date))}</td><td>${esc(h.offer)}</td><td class="n">${esc(peso2(h.net_value_php))}</td></tr>`).join("")}</tbody></table>
       <h2>Data quality</h2>
-      ${(r.dq || []).length ? `<ul class="hl">${r.dq.map(e => `<li><span class="tag ${esc(e.severity)}">${esc(e.rule_id)} ${esc(e.severity)}</span> ${esc(e.detail)}</li>`).join("")}</ul>` : `<p><span class="tag ok">All 20 checks passed</span></p>`}
+      ${(r.dq || []).length ? `<ul class="hl">${r.dq.map(e => `<li><span class="tag ${esc(e.severity)}">${esc(e.rule_id)} ${esc(e.severity)}</span> ${esc(e.detail)}</li>`).join("")}</ul>` : `<p><span class="tag ok">All checks passed</span></p>`}
       <p class="muted" style="margin-top:24px">Generated ${esc(dt(r.generated_at))} from load #${esc(p.load_id)}. Synthetic data, Eskwelabs capstone RPA-1330.</p>
     </article>`;
   $("back").addEventListener("click", () => { state.selected = null; viewProposals(); });
   $("print").addEventListener("click", () => window.print());
+}
+
+
+// ---------------- Negotiation: proposal (preliminary) vs contract (final) ----------------
+async function viewNegotiation() {
+  const el = $("v-negotiation");
+  el.innerHTML = `<p class="muted">Loading negotiation view…</p>`;
+  const d = await rpc("api_negotiation");
+  const rows = d.rows || [], sum = d.summary || [], log = d.cleaning_log || [];
+  const all = sum.find(s => s.dimension === "all") || {};
+  const pp = v => v == null ? "–" : (Number(v) > 0 ? "+" : "") + Number(v).toFixed(1) + " pp";
+  const signed = v => v == null ? "–" : (Number(v) > 0 ? "+" : "") + num(v);
+  const dirTag = v => v ? `<span class="tag ${v === "deeper" || v === "cut" ? "warn" : v === "unchanged" ? "" : "ok"}">${esc(v)}</span>` : "";
+  const bySvc = sum.filter(s => s.dimension === "service level");
+  const byRule = Object.entries(log.reduce((a, l) => (a[l.rule_id] = (a[l.rule_id] || 0) + 1, a), {})).sort();
+  el.innerHTML = `
+    <h1>Contracts closed at ${esc(Number(all.value_uplift_x ?? 0).toFixed(2))}× the proposal value</h1>
+    <p class="sub">Proposal = preliminary terms, Contract (SOW) = final terms (adviser ruling, 18 Dec 2026). ${esc(num(all.contracted))} of ${esc(num(all.proposals))} proposals have a contract. Contract value is the net fee before VAT and uses a per-participant fee, so part of the uplift is a change in pricing basis, not only negotiation.</p>
+    <div class="kpis">
+      <div class="kpi"><small>Net value, proposal → contract</small><b>${esc(peso(all.net_contract_php))}</b><small>from ${esc(peso(all.net_proposal_php))}</small></div>
+      <div class="kpi"><small>Teaching hours</small><b>${esc(num(all.hours_added))} added · ${esc(num(all.hours_cut))} cut</b><small>avg ${esc(signed(all.avg_hours_delta))} h per deal</small></div>
+      <div class="kpi"><small>Discount</small><b>${esc(num(all.discount_deeper))} deeper · ${esc(num(all.discount_reduced))} reduced</b><small>avg ${esc(pp(all.avg_discount_delta_pp))}</small></div>
+      <div class="kpi hot"><small>Contract dated before proposal</small><b>${esc(num(all.contract_before_proposal))}</b><small>sequence to check (DQ-25)</small></div>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card"><h3>Value uplift by service level</h3>${bars(bySvc, r => r.member, "value_uplift_x", v => Number(v).toFixed(2) + "×")}
+        <p class="muted" style="margin:10px 0 0">Average hours change</p>${bars(bySvc, r => r.member, "avg_hours_delta", v => signed(v) + " h", true)}</div>
+      <div class="card"><h3>Cleaning applied before load</h3>
+        ${log.length ? `<p class="muted">Load #${esc(log[0].load_id)} · ${esc(log.length)} logged changes from the Colab notebook. Raw sheets were not modified.</p>
+        <ul class="hl">${byRule.map(([r, n]) => `<li><b>${esc(r)}</b> ${esc({"N-00":"no contract yet, names kept","N-01":"client name from contract","N-02":"client id follows the client","N-03":"program / topic / sprint name from contract","N-04":"client named in course description"}[r] || "format standardisation")}: ${esc(n)}</li>`).join("")}</ul>` : `<p class="muted">No Colab cleaning log yet.</p>`}</div>
+    </div>
+    <h2>By proposal</h2>
+    <div class="card scroll"><table class="stack"><thead><tr><th>Proposal</th><th>Client / program</th><th class="n">Days to contract</th><th class="n">Discount</th><th class="n">Hours</th><th class="n">Participants</th><th class="n">Net value</th><th class="n">Uplift</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td><b>${esc(r.proposal_id)}</b><br><span class="muted">${esc(r.contract_status)}</span></td>
+        <td>${esc(r.client_name)}<br><span class="muted">${esc(r.program)}</span></td>
+        <td class="n">${r.days_to_contract < 0 ? `<span class="tag warn">${esc(r.days_to_contract)}</span>` : esc(num(r.days_to_contract))}</td>
+        <td class="n">${esc(pct(r.discount_proposal))} → ${esc(pct(r.discount_contract))}<br>${dirTag(r.discount_direction)}</td>
+        <td class="n">${esc(num(r.hours_proposal))} → ${esc(num(r.hours_contract))}<br>${dirTag(r.hours_direction)}</td>
+        <td class="n">${esc(num(r.students_proposal))} → ${esc(num(r.participants_contract))}</td>
+        <td class="n">${esc(peso(r.net_proposal_php))} → ${esc(peso(r.net_contract_php))}</td>
+        <td class="n">${r.value_uplift_x == null ? "–" : esc(Number(r.value_uplift_x).toFixed(2)) + "×"}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 // ---------------- Data quality ----------------
@@ -378,7 +421,7 @@ async function viewReports() {
 }
 
 // ---------------- Router ----------------
-const views = {dashboard: viewDashboard, proposals: viewProposals, quality: () => viewQuality(), load: async () => {}, reports: viewReports};
+const views = {dashboard: viewDashboard, proposals: viewProposals, negotiation: viewNegotiation, quality: () => viewQuality(), load: async () => {}, reports: viewReports};
 async function route() {
   const name = views[location.hash.slice(1)] ? location.hash.slice(1) : "dashboard";
   for (const k of Object.keys(views)) $("v-" + k).hidden = k !== name;
