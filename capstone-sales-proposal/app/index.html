@@ -148,28 +148,53 @@ const state = {proposals: null, selected: null, rows: null, fileName: null};
 async function viewDashboard() {
   const el = $("v-dashboard");
   el.innerHTML = `<p class="muted">Loading dashboard…</p>`;
-  const d = await rpc("api_dashboard");
-  const t = d.totals || {};
+  const [s, d] = await Promise.all([rpc("api_sales_overview"), rpc("api_dashboard")]);
+  const t = s.totals || {}, p = d.totals || {}, sc = s.scope || {};
+  const fc = s.fee_check || [];
+  const flagged = new Set(fc.map(r => r.client_id));
+  const onePkg = fc.reduce((a, r) => a + Number(r.base_fee_php), 0) + (s.clients || []).filter(c => !flagged.has(c.client_id)).reduce((a, c) => a + Number(c.contracted_php || 0), 0);
+  const top = (s.clients || [])[0] || {}, top2 = (s.clients || []).slice(0, 2), share2 = top2.reduce((a, c) => a + Number(c.contracted_php), 0) / (Number(t.contracted_php) || 1);
+  const best = [...(s.clients || [])].sort((a, b) => b.uplift_x - a.uplift_x)[0] || {}, low = [...(s.clients || [])].sort((a, b) => a.uplift_x - b.uplift_x)[0] || {};
+  const twoBars = rows => { const max = Math.max(...rows.flatMap(r => [Number(r.contracted_php) || 0, Number(r.proposed_php) || 0]), 1);
+    return `<div class="bars">${rows.map(r => `<div class="bar"><div>${esc(r.label)}${r.flag ? ' <span class="tag warn">fee check</span>' : ""}</div>
+      <div class="track"><i style="width:${(Number(r.contracted_php) || 0) / max * 100}%"></i><i class="alt" style="height:6px;margin-top:3px;width:${(Number(r.proposed_php) || 0) / max * 100}%"></i></div>
+      <span>${esc(peso(r.contracted_php))}<br><small class="muted">${esc(peso(r.proposed_php))} proposed</small></span></div>`).join("")}</div>`; };
   el.innerHTML = `
-    <h1>${esc(peso(t.net_value))} proposed, ${esc(pct(t.discount_rate))} given away in discounts</h1>
-    <p class="sub">${esc(num(t.proposals))} proposals for ${esc(num(t.clients))} clients, ${esc(day(t.first_date))} to ${esc(day(t.last_date))}. Values are proposal (pipeline) values, not invoiced revenue.</p>
+    <h1>${esc(peso(t.contracted_php))} contracted from ${esc(peso(t.proposed_contracted_php))} proposed</h1>
+    <p class="sub">${esc(num(t.contracts))} of ${esc(num(t.proposals))} proposals are under contract, for ${esc(num(t.clients))} clients. Contract value is the SOW net fee before VAT (${esc(peso(t.contracted_gross_php))} gross). Proposed value is the net quote after discounts. This is a proposal-to-contract control view: what we quoted, what was agreed, and where the records don't reconcile.</p>
+    ${fc.length ? `<div class="msg err" role="alert"><b>Unresolved before presenting ${esc(peso(t.contracted_php))}:</b> each client's ${esc(fc[0].contracts)} contracts carry the same fee block (for example ${esc(fc[0].client_name)}: ${esc(fc[0].participants)} participants × ${esc(peso(fc[0].unit_fee_php))} = ${esc(peso(fc[0].base_fee_php))} on all ${esc(fc[0].contracts)}), although service model and teaching hours differ (${esc(fc[0].service_models)}; ${esc(fc[0].teaching_hours)} h). They have separate contract IDs and signing dates, so they are recorded as separate deals, but the fee does not follow the scope. Confirm with the data owner whether these are separate engagements or one package repeated. If each client is one package, contracted value is about ${esc(peso(onePkg))}, not ${esc(peso(t.contracted_php))}. Also: ${esc(num(t.contract_before_proposal))} contracts are dated before their proposal.</div>` : ""}
+    <div class="card" style="margin-bottom:16px"><h3>What this means for the sales team</h3><ul class="hl">
+      <li><b>Closed:</b> every proposal turned into a signed SOW, worth ${esc(peso(t.contracted_php))} net, ${esc(t.uplift_x)}× what was quoted.</li>
+      <li><b>Why the 1.98× is not a negotiation win:</b> the two documents price differently. The proposal prices a program as a flat rate-card amount by delivery model, whatever the headcount. The SOW prices per participant (${esc(peso(Math.min(...fc.map(r => r.unit_fee_php))))} to ${esc(peso(Math.max(...fc.map(r => r.unit_fee_php))))} a head × headcount), whatever the delivery model or hours. Most of the gap comes from that change in pricing basis, so it should not be read as better selling or as a target for next quarter.</li>
+      <li><b>Where the value sits:</b> ${esc(top2.map(c => c.client_name).join(" and "))} hold ${esc(pct(share2))} of contracted value. ${esc(top.client_name)} alone is ${esc(peso(top.contracted_php))}. That concentration is the account-management priority.</li>
+      <li><b>Pricing signal:</b> contracts landed at ${esc(low.uplift_x)}× (${esc(low.client_name)}) to ${esc(best.uplift_x)}× (${esc(best.client_name)}) the quote. Before reusing the rate card, check why ${esc(low.client_name)} closed so close to quote and the others did not.</li>
+      ${fc.length ? `<li><b>Check before deciding:</b> confirm the repeated fee blocks below with the data owner. If each client is one package, the closed value is about ${esc(peso(onePkg))}, and the account ranking and uplift above change with it.</li>` : ""}
+      <li><b>Next action:</b> reconcile the ${esc(num(t.contract_before_proposal))} contracts dated before their proposal, then lock the contract value as the number reported to leadership.</li>
+    </ul></div>
     <div class="kpis">
-      <div class="kpi"><small>Net proposal value</small><b>${esc(peso(t.net_value))}</b><small>List ${esc(peso(t.list_value))}</small></div>
-      <div class="kpi hot"><small>Discount leakage</small><b>${esc(peso(t.discount))}</b><small>${esc(num(t.discounted_deals))} discounted proposals</small></div>
-      <div class="kpi"><small>Shadow value (in-kind)</small><b>${esc(peso(t.shadow_value))}</b><small>${esc(num(t.in_kind_deals))} in-kind proposals</small></div>
-      <div class="kpi"><small>Learner-hours</small><b>${esc(num(t.learner_hours))}</b><small>${esc(num(t.learners))} learners</small></div>
-      <div class="kpi"><small>Net price per learner-hour</small><b>${esc(peso2(t.price_per_learner_hour))}</b><small>${esc(num(t.mentors))} mentors needed</small></div>
+      <div class="kpi"><small>Contracted value (net, pre-VAT)</small><b>${esc(peso(t.contracted_php))}</b><small>${esc(num(t.contracts))} SOWs, ${esc(day(t.first_contract))} to ${esc(day(t.last_contract))}</small></div>
+      <div class="kpi"><small>Proposed value (net of discounts)</small><b>${esc(peso(t.proposed_contracted_php))}</b><small>List ${esc(peso(p.list_value))}</small></div>
+      <div class="kpi hot"><small>Contract vs proposal</small><b>${esc(t.uplift_x)}×</b><small>mostly a pricing-basis change (flat rate card vs per head)</small></div>
+      <div class="kpi"><small>Discounts at proposal</small><b>${esc(peso(p.discount))}</b><small>${esc(pct(p.discount_rate))} of list, ${esc(num(p.discounted_deals))} proposals</small></div>
+      <div class="kpi"><small>Contract dated before proposal</small><b>${esc(num(t.contract_before_proposal))}</b><small>record sequence to check (DQ-25)</small></div>
     </div>
     <div class="grid2" style="margin-top:16px">
-      <div class="card"><h3>What stands out</h3><ul class="hl">${(d.highlights || []).filter(Boolean).map(h => `<li>${esc(h)}</li>`).join("")}</ul></div>
-      <div class="card"><h3>Net value by month</h3>${bars(d.monthly || [], r => mon(r.proposal_month), "net_value_php", peso)}
-        <p class="muted" style="margin:10px 0 0">Discount by month</p>${bars(d.monthly || [], r => mon(r.proposal_month), "discount_php", peso, true)}</div>
-      <div class="card"><h3>Net value by client</h3>${bars(d.clients || [], r => r.client_name, "net_value_php", peso)}</div>
-      <div class="card"><h3>Offer mix (location / service level)</h3>${bars(d.offers || [], r => r.offer, "net_value_php", peso)}</div>
+      <div class="card"><h3>Biggest accounts, by contract value</h3>${twoBars((s.clients || []).map(r => ({label: r.client_name, contracted_php: r.contracted_php, proposed_php: r.proposed_php, flag: r.fee_repeats})))}
+        <p class="muted" style="margin:10px 0 0">Thick bar: contracted. Thin bar: proposed.</p></div>
+      <div class="card"><h3>Programs, by contract value</h3>${twoBars((s.programs || []).map(r => ({label: r.program, contracted_php: r.contracted_php, proposed_php: r.proposed_php})))}</div>
+      <div class="card"><h3>Contracted value by delivery model</h3>${bars(s.offers || [], r => r.offer, "contracted_php", peso)}</div>
+      <div class="card"><h3>Proposed and contracted by month <span class="tag">descriptive only</span></h3>${twoBars((s.monthly || []).map(r => ({label: mon(r.month), contracted_php: r.contracted_php, proposed_php: r.proposed_php})))}
+        <p class="muted" style="margin:10px 0 0">Four months with three proposals each, and every contract signed in one month. This shows timing, not a trend.</p></div>
     </div>
-    <h2>Topics</h2>
-    <div class="card scroll"><table class="stack"><thead><tr><th>Topic</th><th class="n">Proposals</th><th class="n">Net value</th><th class="n">Learner-hours</th><th class="n">Avg discount</th></tr></thead>
-      <tbody>${(d.topics || []).map(r => `<tr><td>${esc(r.topic)}</td><td class="n">${esc(num(r.proposals))}</td><td class="n">${esc(peso(r.net_value_php))}</td><td class="n">${esc(num(r.learner_hours))}</td><td class="n">${esc(pct(r.avg_discount_rate))}</td></tr>`).join("")}</tbody></table></div>`;
+    <h2>Fee check: contracts per client</h2>
+    <div class="card scroll"><table class="stack"><thead><tr><th>Client</th><th class="n">Contracts</th><th>Service models</th><th>Teaching hours</th><th class="n">Fee on each</th><th class="n">Per learner-hour</th></tr></thead>
+      <tbody>${fc.map(r => `<tr><td>${esc(r.client_name)}</td><td class="n">${esc(r.contracts)}</td><td>${esc(r.service_models)}</td><td>${esc(r.teaching_hours)}</td><td class="n">${esc(peso(r.base_fee_php))}</td><td class="n">${esc(peso(r.min_per_learner_hour_php))}–${esc(peso(r.max_per_learner_hour_php))}</td></tr>`).join("") || `<tr><td colspan="6"><span class="tag ok">No repeated fee blocks</span></td></tr>`}</tbody></table></div>
+    <h2>What this dashboard does not answer</h2>
+    <div class="card"><ul class="hl">
+      <li><b>Win rate and forecast are out of scope.</b> All ${esc(num(t.proposals))} proposals are contracted (${esc(num(sc.open_or_lost_deals))} open or lost), and the data has no sales targets, so there is no win rate, pipeline coverage or forecast to report.</li>
+      <li><b>No margin or profitability.</b> The data has discounts, venue rental (${esc(peso(p.rental_cost))}) and mentor counts, but no instructor or delivery cost. Contract value is revenue before cost, not profit.</li>
+      <li><b>In-kind shadow value (${esc(peso(p.shadow_value))}) is not revenue</b> and is excluded from every value above.</li>
+    </ul></div>`;
 }
 
 // ---------------- Proposals + per-proposal report ----------------

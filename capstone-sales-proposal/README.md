@@ -10,10 +10,11 @@ Eskwelabs capstone project. A reporting pipeline and web app for sales proposals
 
 - **Colab cleanup stage:** reads the raw Proposals and SOW/MOU sheets without editing them, standardises values, aligns client, sprint, topic and program names to the contract (adviser ruling, 18 Dec 2026), logs every change, and pushes proposals, contracts and the cleaning log to Supabase in one load.
 - **Negotiation finding:** discount and hours differences between proposal (preliminary) and contract (final) are reported, not cleaned. See the app's Negotiation page.
+- **Contract value finding:** contracted value is 1.98x proposed, mostly because the two documents price differently (flat rate card vs per-participant fee). Each client's three contracts also carry an identical fee block despite different service models and hours; this is flagged on the Dashboard as unresolved. Win rate, forecast and margin are out of scope (all proposals closed, no targets, no delivery cost).
 - **Pipeline:** sheet rows (CSV/XLSX) go to a raw layer, pass the data-quality rules (DQ-01 to DQ-27, including proposal-vs-contract checks), and are upserted into staging tables. Blocked rows are held back and the last good version of a proposal is kept.
 - **Reporting views:** `rpt` views feed the web app and Power BI.
 - **Automated report:** a pipeline digest is generated every Monday 08:00 Manila time and after each load (pg_cron).
-- **Web app:** dashboard, proposal list, one-page proposal report (print to PDF), data-quality monitor, upload with dry-run validation, digest history.
+- **Web app:** sales dashboard that leads with contracted vs proposed value and flags what does not reconcile, proposal list, one-page proposal report (print to PDF), data-quality monitor, upload with dry-run validation, digest history.
 
 All data in this project is synthetic.
 

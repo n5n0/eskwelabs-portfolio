@@ -7,7 +7,7 @@ Built 2026-12-17. Status: working end to end on Supabase, tested.
 | Layer | Where | What it does |
 |---|---|---|
 | Database | Supabase project `esk-sales-proposal` (ref `vxlsydkkwxhupbagiymh`, Singapore, org Crins Db Sandbox) | Postgres 17 with schemas `raw`, `dq`, `stg`, `rpt`, `etl` |
-| Pipeline (Phase 2) | `etl.clean`, `etl.validate`, `etl.load_proposals` | Sheet rows (JSON) -> raw payload -> 20 DQ rules -> upsert into `stg` tables. Blocked rows are kept out; the previous good version of a proposal stays. |
+| Pipeline (Phase 2) | `etl.clean`, `etl.validate`, `etl.load_proposals` | Sheet rows (JSON) -> raw payload -> data-quality rules (DQ-01..20 at build; DQ-01..27 since the Dec 18 Colab/contract stage) -> upsert into `stg` tables. Blocked rows are kept out; the previous good version of a proposal stays. |
 | Reporting views | `rpt.v_proposal`, `v_price_scenario`, `v_proposal_module`, `v_client`, `v_monthly_pipeline`, `v_offer_mix`, `v_topic`, `v_dq_last_load` | Read layer for the app and Power BI |
 | Automated report (Phase 3) | `rpt.generate_digest()` + `rpt.report_run` + pg_cron job `weekly-sales-proposal-digest` | Pipeline digest built every Monday 08:00 Manila (00:00 UTC) and after every load |
 | API | `public.api_dashboard`, `api_proposals`, `api_proposal_report`, `api_dq`, `api_validate`, `api_reports` | Read-only RPCs for the app, callable with the publishable key |
@@ -58,3 +58,6 @@ Security advisor: remaining warnings are the six `api_*` SECURITY DEFINER functi
 
 ## 6. Update 2026-12-18: Colab cleanup stage and contracts
 A Google Colab notebook now cleans the data before load and aligns proposal names to the contract (adviser ruling). Contracts (SOW) are loaded into `stg.contract`, and the proposal-vs-contract negotiation finding is in `rpt.v_proposal_contract` / `rpt.v_negotiation_summary` and on the app's Negotiation page. DQ rules are now DQ-01..27. Load #4 is the first Colab load. Details: `/capstone/colab/README.md`.
+
+## 7. Update 2026-12-23: dashboard rebuilt for a sales head
+The Dashboard now leads with contracted value (SOW net fee, pre-VAT) beside proposed value, ranks clients and programs by contract value, and explains the 1.98x contract-vs-proposal gap as mostly a pricing-basis change (proposal: flat rate card by delivery model; SOW: per-participant fee x headcount). It flags, as unresolved, that each client's three SOWs carry an identical fee block although service model and teaching hours differ (separate contract IDs and signing dates). It states that win rate, forecast and margin are out of scope and labels the monthly view descriptive only. New objects: `rpt.v_contract_fee_check`, `public.api_sales_overview()` (migration `p5_01_sales_overview`).

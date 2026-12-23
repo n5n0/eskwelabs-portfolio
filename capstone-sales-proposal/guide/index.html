@@ -122,7 +122,7 @@ footer{background:var(--sea);color:#bcd7ee;font-size:14px}
       <p class="lede">A web app that turns the RPA-1330 proposals sheet into a pipeline dashboard, one-page proposal reports, a data-quality monitor and a weekly digest. Everything runs on one Supabase Postgres project.</p>
       <div class="flow">
         <div><b class="n">1</b><span><strong>Export</strong> the proposals Google Sheet as CSV or XLSX.</span></div>
-        <div><b class="n">2</b><span><strong>Upload</strong> it on Load data. 20 data-quality rules check every row before anything is saved.</span></div>
+        <div><b class="n">2</b><span><strong>Upload</strong> it on Load data. 27 data-quality rules (DQ-01 to DQ-27) check every row before anything is saved.</span></div>
         <div><b class="n">3</b><span><strong>Commit</strong> with the loader key. Clean rows flow raw → stg → rpt.</span></div>
         <div><b class="n">4</b><span><strong>Read</strong> the dashboard, open proposal reports, and share the digest.</span></div>
       </div>
@@ -218,12 +218,12 @@ footer{background:var(--sea);color:#bcd7ee;font-size:14px}
 <section class="band" id="quality">
   <div class="in">
     <h2>Data quality: what each load let through</h2>
-    <p class="lede">Every load is logged. This view shows which of the 20 rules fired and on which rows.</p>
+    <p class="lede">Every load is logged. This view shows which of the 27 rules fired and on which rows.</p>
     <div class="screen flip" data-shot="s-quality">
       <ol class="steps">
         <li><span><b>Load summary</b>Rows loaded out of rows read for the selected load.</span></li>
         <li><span><b>Pick a load</b>Compare runs. Load #2 was a regression test with a bad date: 11 of 12 rows loaded.</span></li>
-        <li><span><b>Rule catalogue</b>All 20 rules with their severity and hit count for this load.</span></li>
+        <li><span><b>Rule catalogue</b>All 27 rules with their severity and hit count for this load.</span></li>
         <li><span><b>Exceptions</b>Each hit with its sheet row number, proposal id, rule and a plain-language detail.</span></li>
       </ol>
     </div>
@@ -342,7 +342,7 @@ footer{background:var(--sea);color:#bcd7ee;font-size:14px}
     <div class="arch">
       <div><b>Source</b><span>Google Sheet export, CSV or XLSX</span></div>
       <div><b>Ingest</b><span>Edge Function <code style="background:#ffffff22">load-proposals</code>, guarded by the loader key</span></div>
-      <div><b>Validate</b><span><code style="background:#ffffff22">etl.clean</code> and <code style="background:#ffffff22">etl.validate</code>: 20 DQ rules into <code style="background:#ffffff22">dq.exception</code></span></div>
+      <div><b>Validate</b><span><code style="background:#ffffff22">etl.clean</code> and <code style="background:#ffffff22">etl.validate</code>: 27 DQ rules into <code style="background:#ffffff22">dq.exception</code></span></div>
       <div><b>Model</b><span><code style="background:#ffffff22">raw</code> → <code style="background:#ffffff22">stg</code> → 8 <code style="background:#ffffff22">rpt</code> views</span></div>
       <div><b>Serve</b><span>Read-only API functions, this app, the pg_cron digest and Power BI</span></div>
     </div>
