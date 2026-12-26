@@ -37,6 +37,7 @@ h3{font-size:16px;margin:0 0 8px}
 .bar{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
 .bar i{display:block;height:14px;background:var(--bar);border-radius:3px}
 .bar i.alt{background:var(--pink)}
+.wf{display:grid;gap:8px}.wf-row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(6.5em,auto);gap:10px;align-items:center;font-size:14px}.wf-row span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.wf-track{display:block;height:18px;border-radius:3px}.wf-row i{display:block;height:18px;border-radius:3px}.wf-total{background:light-dark(#0a2540,#eaf4ff)}.wf-up{background:var(--bar)}.wf-down{background:var(--pink)}@media(max-width:600px){.wf-row{grid-template-columns:minmax(0,8em) minmax(0,1fr) auto}}
 .bar .track{background:light-dark(#edf2f7,#14365a);border-radius:3px}
 .bar span{font-variant-numeric:tabular-nums;white-space:nowrap}
 ul.hl{margin:0;padding-left:18px}ul.hl li{margin:4px 0}
@@ -148,7 +149,7 @@ const state = {proposals: null, selected: null, rows: null, fileName: null};
 async function viewDashboard() {
   const el = $("v-dashboard");
   el.innerHTML = `<p class="muted">Loading dashboard…</p>`;
-  const [s, d] = await Promise.all([rpc("api_sales_overview"), rpc("api_dashboard")]);
+  const [s, d, g] = await Promise.all([rpc("api_sales_overview"), rpc("api_dashboard"), rpc("api_sales_charts")]);
   const t = s.totals || {}, p = d.totals || {}, sc = s.scope || {};
   const fc = s.fee_check || [];
   const flagged = new Set(fc.map(r => r.client_id));
@@ -159,6 +160,22 @@ async function viewDashboard() {
     return `<div class="bars">${rows.map(r => `<div class="bar"><div>${esc(r.label)}${r.flag ? ' <span class="tag warn">fee check</span>' : ""}</div>
       <div class="track"><i style="width:${(Number(r.contracted_php) || 0) / max * 100}%"></i><i class="alt" style="height:6px;margin-top:3px;width:${(Number(r.proposed_php) || 0) / max * 100}%"></i></div>
       <span>${esc(peso(r.contracted_php))}<br><small class="muted">${esc(peso(r.proposed_php))} proposed</small></span></div>`).join("")}</div>`; };
+  const wf = g.waterfall || [];
+  const wfMax = Math.max(...wf.map(x => Math.abs(Number(x.value))), 1) * 1.02;
+  let run = 0;
+  const wfRows = wf.map(x => { const v = Number(x.value); let from, to;
+    if (x.kind === "total") { from = 0; to = v; run = v; } else { from = run; to = run + v; run = to; }
+    const lo = Math.min(from, to), w = Math.abs(to - from);
+    return `<div class="wf-row"><div>${esc(x.step)}</div><div class="track wf-track"><i class="wf-${esc(x.kind)}" style="margin-left:${lo / wfMax * 100}%;width:${Math.max(w / wfMax * 100, 0.4)}%"></i></div>
+      <span>${x.kind === "total" ? "" : v >= 0 ? "+" : ""}${esc(peso(v))}</span></div>`; }).join("");
+  const basis = wf.find(x => /Pricing basis/.test(x.step)) || {};
+  const gap = (Number(t.contracted_php) || 0) - (Number(t.proposed_contracted_php) || 0);
+  const offs = g.by_offer || [];
+  const pair = (rows, aKey, bKey, fmt, aLab, bLab) => { const max = Math.max(...rows.flatMap(r => [Number(r[aKey]) || 0, Number(r[bKey]) || 0]), 1e-9);
+    return `<div class="bars">${rows.map(r => `<div class="bar"><div>${esc(r.label)}</div>
+      <div class="track"><i class="alt" style="height:8px;width:${(Number(r[aKey]) || 0) / max * 100}%"></i><i style="height:8px;margin-top:3px;width:${(Number(r[bKey]) || 0) / max * 100}%"></i></div>
+      <span><small class="muted">${esc(aLab)}</small> ${esc(fmt(r[aKey]))}<br><small class="muted">${esc(bLab)}</small> ${esc(fmt(r[bKey]))}</span></div>`).join("")}</div>`; };
+  const plt = g.per_lh_total || {};
   el.innerHTML = `
     <h1>${esc(peso(t.contracted_php))} contracted from ${esc(peso(t.proposed_contracted_php))} proposed</h1>
     <p class="sub">${esc(num(t.contracts))} of ${esc(num(t.proposals))} proposals are under contract, for ${esc(num(t.clients))} clients. Contract value is the SOW net fee before VAT (${esc(peso(t.contracted_gross_php))} gross). Proposed value is the net quote after discounts. This is a proposal-to-contract control view: what we quoted, what was agreed, and where the records don't reconcile.</p>
@@ -178,13 +195,21 @@ async function viewDashboard() {
       <div class="kpi"><small>Discounts at proposal</small><b>${esc(peso(p.discount))}</b><small>${esc(pct(p.discount_rate))} of list, ${esc(num(p.discounted_deals))} proposals</small></div>
       <div class="kpi"><small>Contract dated before proposal</small><b>${esc(num(t.contract_before_proposal))}</b><small>record sequence to check (DQ-25)</small></div>
     </div>
+    <div class="card" style="margin-top:16px"><h3>Why ${esc(peso(t.proposed_contracted_php))} became ${esc(peso(t.contracted_php))}</h3>
+      <div class="wf">${wfRows}</div>
+      <p class="muted" style="margin:10px 0 0">${esc(peso(basis.value))} of the ${esc(peso(gap))} gap (${esc(pct(Number(basis.value) / (gap || 1)))}) is the switch from a flat rate-card price to a per-head fee, measured at the proposal headcount. The other ${esc(peso(gap - Number(basis.value)))} is negotiation: the headcount change and the swap from proposal to contract discounts. Pending the fee check below.</p></div>
     <div class="grid2" style="margin-top:16px">
       <div class="card"><h3>Biggest accounts, by contract value</h3>${twoBars((s.clients || []).map(r => ({label: r.client_name, contracted_php: r.contracted_php, proposed_php: r.proposed_php, flag: r.fee_repeats})))}
         <p class="muted" style="margin:10px 0 0">Thick bar: contracted. Thin bar: proposed.</p></div>
       <div class="card"><h3>Programs, by contract value</h3>${twoBars((s.programs || []).map(r => ({label: r.program, contracted_php: r.contracted_php, proposed_php: r.proposed_php})))}</div>
-      <div class="card"><h3>Contracted value by delivery model</h3>${bars(s.offers || [], r => r.offer, "contracted_php", peso)}</div>
+      <div class="card"><h3>Proposed vs contracted, by delivery model</h3>${pair(offs.map(r => ({...r, label: `${r.offer} (${r.ratio_x}×)`})), "proposed_php", "contracted_php", peso, "Proposed", "Contracted")}
+        <p class="muted" style="margin:10px 0 0">Sorted by how far the quote sits below the contract: ${esc(offs[0]?.offer)} furthest (${esc(offs[0]?.ratio_x)}×), ${esc(offs[offs.length - 1]?.offer)} closest (${esc(offs[offs.length - 1]?.ratio_x)}×).</p></div>
       <div class="card"><h3>Proposed and contracted by month <span class="tag">descriptive only</span></h3>${twoBars((s.monthly || []).map(r => ({label: mon(r.month), contracted_php: r.contracted_php, proposed_php: r.proposed_php})))}
         <p class="muted" style="margin:10px 0 0">Four months with three proposals each, and every contract signed in one month. This shows timing, not a trend.</p></div>
+      <div class="card"><h3>Price per learner-hour, by delivery model</h3>${pair(offs.map(r => ({...r, label: r.offer})), "prop_per_lh", "contract_per_lh", peso2, "Proposal", "Contract")}
+        <p class="muted" style="margin:10px 0 0">Total value ÷ total learner-hours, not an average of deal ratios. Overall: ${esc(peso2(plt.proposal))} at proposal, ${esc(peso2(plt.contract))} at contract. Contract rates range ${esc(peso2(Math.min(...offs.map(r => r.contract_per_lh))))}–${esc(peso2(Math.max(...offs.map(r => r.contract_per_lh))))} mainly because the same per-head fee is spread over 9, 12 or 16 hours, so this is not a pricing policy yet.</p></div>
+      <div class="card"><h3>Discount: proposed vs agreed, by client</h3>${pair((g.discount_by_client || []).map(r => ({...r, label: r.client_name})), "proposed_rate", "agreed_rate", pct, "Proposed", "Agreed")}
+        <p class="muted" style="margin:10px 0 0">Weighted rate: discount ÷ list (proposal) or ÷ base fee (contract). Rates moved by at most ${esc(pct(Math.max(...(g.discount_by_client || []).map(r => Math.abs(r.agreed_rate - r.proposed_rate)))))}; Harborview gained a discount it was not quoted. Total discount in pesos still rose to ${esc(peso(-((wf.find(x => /Contract discounts/.test(x.step)) || {}).value || 0)))} because it applies to a larger fee.</p></div>
     </div>
     <h2>Fee check: contracts per client</h2>
     <div class="card scroll"><table class="stack"><thead><tr><th>Client</th><th class="n">Contracts</th><th>Service models</th><th>Teaching hours</th><th class="n">Fee on each</th><th class="n">Per learner-hour</th></tr></thead>
